@@ -1,0 +1,221 @@
+Push-based vs Pull-based deployment
+
+Push-based - traditional cicd we push the changes means we push to repo and pipeline builds the docker image then push
+the image to container registry then manifest file update then pipeline will connect k8s cluster and run kubectl apply 
+command.
+with this we need to give k8s access for cicd then have to manage the secrets creds carefully.
+
+pull based (gitops)
+
+argocd runs inside the cluster or has access to k8s and watches our repo continuosly and if there is difference between
+desired and actual state it will matches the k8s state with live state if automated sync and self healing enabled.
+it was usefull method.
+
+Automated sync: Automatically applies Git changes to Kubernetes.
+Self-healing: Detects and corrects live cluster changes that deviate from Git.
+
+************************************************************************************************************************
+
+CI/CD vs GitOps
+cicd - Continuous Integration/Delivery/Deployment.
+Developer pushes code --> Build and test application --> Build Docker image --> Push image to Amazon ECR  --> \
+Deploy using kubectl / Helm
+
+gitops: instead of pipeline deploy directly to k8s it will update the manifest and configs in the git and tools like argocd
+will watches the desired state from git and compare the live and desired state matches the state.
+
+in real world architectures teams will use two different repo one is for application code another one is for
+kubernetes manifest.
+
+************************************************************************************************************************
+
+Argo CD Architecture:
+
+Argo CD has several important components:
+1. API Server
+2. Repository Server
+3. Application Controller
+4. Redis
+5. ApplicationSet Controller
+6. Dex
+
+API Server: it is like central interface through this user and exteranal systems able to connect the argocd.
+it supports web ui, argocd cli, authentication, authorization(RBAC),Application management, sync operations
+
+Repository Server: it will retrive the information from git and generate k8s manifest files for argocd to compare with
+live k8s resources.
+it supports manifest generation tools like Helm, Kustomize, Jsonnet, Plain YAML.
+
+Application Controller: it was a reconciliation engine of Argo CD. it responsiblities includes,
+Comparing desired state with live state.
+Detecting configuration drift.
+Tracking application health.
+Identifying OutOfSync applications.
+Performing synchronization when requested or configured.
+
+Redis: Redis is used as an internal cache. It helps Argo CD avoid repeatedly fetching and recalculating 
+information unnecessarily.
+
+ApplicationSet Controller: it help generate and manage multiple argocd applications automatically.
+
+Dex: it was an optional identity service used to connecting Argo CD to an external identity provider.
+
+************************************************************************************************************************
+
+How Argo CD components communicate
+
+so if there is a update or change in k8s manifest file in github repo Repository server detects and retrive the
+information from git and generates a manifest file for argocd to compare the live k8s resources.
+application Controller will get the desired manifest and compare with k8s live resources if it detects the drift
+it identify the outofsync, if automated sync and self healing is enabled it will sync the desired and live state.
+
+Important: What triggers detection?
+Argo CD doesn't have to wait for a manual sync.
+It can detect Git changes through:
+- Periodic repository polling.
+- Webhooks from Git providers, which can trigger a refresh.
+By default, Argo CD polls repositories periodically (commonly every 3 minutes), unless configured otherwise
+
+************************************************************************************************************************
+sat - dec 5
+Argo CD Application and Application CRD:
+CRD - it was a custom resource definition we are creating a argocd application as CRD.
+Argo CD Application - it tells argocd how to deploy and manage applications.
+so it defines three rules:
+source: where to get manifest files
+destination: where to deploy the resources
+project: what is rules and restrictions applied.
+
+to list argocd applications: kubectl get applications -n argocd
+************************************************************************************************************************
+Appprojects: it will define some rules and restrictions in argocd
+apiVersion: argoproj.io/v1alpha1 - specifies the apigroup and version of the argocd app projects
+kind: AppProject - it tell k8s that we are creating appproject resources
+
+metadata:
+  name: dev-project - project name
+  namespace: argocd - the place where we create this app projects
+
+spec:
+  description: Development environment
+
+  sourceRepos:
+    - https://github.com/company/* allowed source repo
+
+  destinations:
+    - server: https://dev-cluster.example.com - target cluster
+      namespace: dev - target namespace
+
+  namespaceResourceWhitelist: - it defines what is allowed for this or via this project in the namespace.
+                                 so deployment and service and configmaps are allowd   
+    - group: apps
+      kind: Deployment
+
+    - group: ""
+      kind: Service
+
+    - group: ""
+      kind: ConfigMap
+  the empty group "" represents Kubernetes core API resources
+  clusterResourceWhitelist: [] - it defines what is allowed for this or via this project in the cluster.
+
+  roles:
+    - name: developer
+      description: Developer access
+      policies:
+        - p, proj:dev-project:developer, applications, get, dev-project/*, allow
+      groups:
+        - dev-team
+  we can map the argocd roles and groups      
+************************************************************************************************************************
+Application yaml structure:
+
+apiVersion: argoproj.io/v1alpha1 - specifies the apigroup and version of the argocd application resources
+kind: Application - tells k8s to that we are creating argocd application 
+
+metadata:
+  name: payment-service
+  namespace: argocd
+this will be argocd application name and the place where argocd resources should run
+spec:
+  project: default this is kubernetes app project which provide rules and restrictions what we can done in the
+   cluster and namespace level.
+
+  source:
+    repoURL: https://github.com/company/payment-service.git - which repo
+    targetRevision: main - which branch
+    path: k8s - which directory
+
+  destination:
+    server: https://kubernetes.default.svc Kubernetes API server address
+    namespace: payments  Target namespace for workloads
+************************************************************************************************************************
+1. syncPolicy: defines how argocd synchronize the git desired state with live state
+two types:
+manual sync: argocd will detect the changes from git but won't sync automatically it shows outofsync so we have to
+manually sync this.
+automatic sync: argo cd sync automatically using project resources and application controller when automatic sync and 
+selfhealing enabled.
+2. prune: which means it help to remove the live resources when the changes were deleted in git, without this argocd
+won't remove resources.
+prune: true will remove the resource when we delete the yaml in git.
+3. selfHeal: for example we have 3 replicas in git but in live someone manully changed to 5 with self heal enabled
+it will detect the drift and correct the manual change as per the gitconfig: selfHeal: true
+combined all:
+spec:
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+************************************************************************************************************************      
+6th dec-sun
+syncoperations: it allows to customise how argo Performs synchronization
+CreateNamespace=true when we add this it will create namespace suppose the target namespace is missing
+ServerSideApply=true before go into this there is two terminologies called csa and ssa
+csa - client side apply means kubectl apply 
+ssa - server side apply means managed by apiserver 
+Replace=true - it will replace the resource by create new one like if the resources exist it will replace,
+if resource don't exist it will create new one.
+PruneLast=true - which means it used to define the order of resource deletion that no longer in git, generally
+it defines create the resource first and make sure it was healthy before delete them.
+for example i have a config for deployment-a and service-a previously later i changed to  deployment-b and service-b
+so this helps to create deployment-b and service-b first and wait for them to be healthy then it will delete the no 
+longer resources
+ApplyOutOfSyncOnly=true so using this argo cd applies the resources which are outof sync instead of apply everything.
+Automated = When to sync.
+ApplyOutOfSyncOnly = Which resources to apply during sync.
+FailOnSharedResource=true it prevents argocd by two applications try to manage one resource when we configure this
+argocd will understand this resource is managed by other application.
+RespectIgnoreDifferences=true which means sometime we have to ignore the changes like replicaset=3 in config but live
+replicaset=5 because hpa increase it during the load now we don't want this to be selfheal so we can use this field to 
+ignore this drift.
+************************************************************************************************************************
+Argo CD Application – Sync Status and Health Status
+synced -  successfully synced with git config
+outofsync - not synced
+degraded - synced but issue in resources
+************************************************************************************************************************
+monday 7th dec
+1. Argo CD Application Lifecycle:
+
+kubectl apply -f payment-app.yaml --> Application Created --> Repository connection using source details --> comparison
+with desired state in gitconfig --> synchronization (manual or auto synch) --> Health assessement
+(monitors the resources health) --> continuous reconciliation.
+************************************************************************************************************************
+Phase-2
+Argo CD Installation and Setup
+argocd login	--> Login to Argo CD
+argocd app list	--> List Applications
+argocd app get APP_NAME	--> 	View Application details
+argocd app sync APP_NAME	--> 	Trigger synchronization
+argocd app delete APP_NAME	--> 	Delete an Application
+
+************************************************************************************************************************
+8 dec tuesday
+connect github --> two ways
+public repo --> argocd can connect easily
+connect via ui --> open argocd in browser then click settings then click repository option enter the repo url then
+click connect button.
+private repo --> argocd can connect using PAT,SSH or github app authentication
+
+

@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: guestbook-local
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: 'https://github.com/Neminathan/argocd'
+    targetRevision: main
+    path: guestbook
+
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: guestbook
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
