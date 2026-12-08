@@ -5,8 +5,8 @@ metadata:
 spec:
   selector:
     app: nginx
+  type: ClusterIP # Change to LoadBalancer or NodePort for external access
   ports:
-    - protocol: TCP
-      port: 80
-      targetPort: 80
-  type: ClusterIP
+  - protocol: TCP
+    port: 80
+    targetPort: 80
