@@ -216,6 +216,79 @@ connect github --> two ways
 public repo --> argocd can connect easily
 connect via ui --> open argocd in browser then click settings then click repository option enter the repo url then
 click connect button.
+while selfheal enabled i manually scaled the deployment count to 5 but it was not increased imedietly it was 
+Apply selfheal.
 private repo --> argocd can connect using PAT,SSH or github app authentication
+************************************************************************************************************************
+10 thurshday dec:
+Phase 3 — Application Management
+Topic 1: Manual Sync vs Automated Sync
+Manual Sync - argocd will detect the drift bw github and live resource but it wait for us to trigger the sync manually.
+automated sync -  argoicd will detect the difference and apply the changes.
+Topic 2: Self-Healing
+means argocd will back to the orginal desired state as per the github config if someone manually change the live
+resource.
+spec:
+  syncPolicy:
+    automated:
+      selfHeal: true
+Topic 3: Pruning
+means delete the live resources that are previously managed by argocd but now the config no longer in github.
+without Pruning res won't be deleted argocd will detect drift and it was outofsync state.
+Topic 4: Sync Waves and Hooks
+**sync waves - it is used to define the order for deployment like i have frontend db and backend managed by separate
+argocd applications, now the db need to be ready before backend and backend to be ready before frontned so for this
+we can use sync wave to define the deployment order.
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"    wave second
+    argocd.argoproj.io/sync-wave: "-1"   wave first
+    argocd.argoproj.io/sync-wave: "1"    wave third
+in this way we can define the order, generally it waits the first wave to be complete and healthy before start to 
+next one.
+************************************************************************************************************************
+Friday-11th Dec 
+**Sync Hooks - we use this to trigger some hooks during or before or after the sync Lifecycle.
+example: pre sync, sync post sync - hooks is not a special resource we use k8s jobs or pods and trigger these
+at the particular time of the sync lifecylce. for example i need to run db migration before sync i can use presync.
+wave - define the deployment order.
+hooks - trigger a soecial taskduring the deployment lifecycle.
+
+Topic 5: Health Status vs Sync Status
+**Sync Status - is configs are matching with desired and live state of not it will show drift and outof sync.
+Synced - Live state matches Git
+OutOfSync - Live state differs from Git
+Unknown - Argo CD cannot determine the sync status
+**Health Status - is the application is healthy or it have some issues.
+Healthy - Resource is healthy
+Progressing - Resource is still progressing
+Degraded - Resource has an issue
+Suspended - Resource is suspended
+Missing -	Resource does not exist
+Unknown - Health cannot be determined.
+Topic 6: Rollbacks, Drift Detection and Failed Syncs
+**Rollback - returning the application to previous working version we can done this by history and rolback select the
+revision and click rollback.
+**drift - means the live configs is differ from actual k8s config 
+**Failed Syncs - sync can fail for several reasons
+nvalid YAML - Incorrect indentation
+Image pull failure - Image does not exist or registry access denied
+Permission issue - Kubernetes RBAC denies resource creation
+Missing dependency - Required resource or CRD is unavailable
+Resource conflict - Another controller or application manages the resource
+************************************************************************************************************************
+sat - 11th dec
+Phase 4 — Topic 1: Helm Charts with Argo CD and cover it properly before Kustomize.
+Topic 1: Helm Charts with Argo CD.
+if i stored helm in github argocd will read the chart and using helm to rendered into k8s manifest which means
+whatever the format i stored in git argocd will rendered using the appropriate template converts them into k8s
+manifest.
+we have to select helm value files as well.
+Topic 2: Kustomize with Argo CD: same it will transform to k8s manifest using kustomization render.
+Helm: One chart + different values files.
+Kustomize: One base + different overlays.
+Topic 3 — Managing Dev, QA and Production with Argo CD:
+so to maintain separate env via argocd i have to create different application for each env also we have separate 
+cluster for each env so one application will run for one specific deployment in each cluster.
+Topic 4: App of Apps Pattern
 
 

@@ -5,6 +5,7 @@ Beginner
 - Push-based vs. pull-based deployments
 - CI/CD vs. GitOps
 - Argo CD architecture and components
+
 Phase 2 — Installation and first deployment
 Beginner to intermediate
 - Install Argo CD on Kubernetes
@@ -12,6 +13,7 @@ Beginner to intermediate
 - Connect a Git repository
 - Create your first Application
 - Sync, refresh, and verify deployments
+
 Phase 3 — Application management
 Intermediate
 - Automated and manual sync
@@ -19,6 +21,7 @@ Intermediate
 - Sync waves and hooks
 - Health and sync status
 - Rollbacks, drift detection, and failed syncs
+
 Phase 4 — Real-world GitOps
 Intermediate to advanced
 - Helm charts and Kustomize
@@ -26,6 +29,7 @@ Intermediate to advanced
 - App of Apps pattern
 - ApplicationSets
 - Monorepo vs. multiple repositories
+
 Phase 5 — Advanced and production
 Advanced
 - Multi-cluster EKS deployments
@@ -34,6 +38,7 @@ Advanced
 - High availability and performance
 - Notifications, observability, and security
 - Production incident troubleshooting
+
 Phase 6 — Production project and interviews
 - Terraform + EKS + GitHub Actions + Argo CD
 - Automated image updates

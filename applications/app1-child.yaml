@@ -1,24 +1,25 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: my-application
+  name: guestbook-nginx-child
   namespace: argocd
+  
 spec:
   project: default
   source:
-    repoURL: 'https://github.com/my-org/my-repo.git'
-    targetRevision: HEAD
-    path: my-app
+    repoURL: 'https://github.com/Neminathan/argocd'
+    targetRevision: main
+    path: nginx1
+
   destination:
     server: 'https://kubernetes.default.svc'
-    namespace: my-namespace
+    namespace: nginx1
   syncPolicy:
     automated:
-      prune: true
+      prune: false
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
-      - ServerSideApply=true
       - PruneLast=true
       - ApplyOutOfSyncOnly=true
-      - Val
+      - Replace=true
