@@ -9,7 +9,7 @@ spec:
   source:
     repoURL: 'https://github.com/Neminathan/argocd'
     targetRevision: main
-    path: nginx1
+    path: nginx
 
   destination:
     server: 'https://kubernetes.default.svc'
