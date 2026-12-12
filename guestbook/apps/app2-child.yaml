@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: guestbook-nginx-child2
+  name: redis-child
   namespace: argocd
   
 spec:
