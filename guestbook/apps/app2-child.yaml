@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: guestbook-nginx-child
+  name: guestbook-nginx-child2
   namespace: argocd
   
 spec:
@@ -9,11 +9,11 @@ spec:
   source:
     repoURL: 'https://github.com/Neminathan/argocd'
     targetRevision: main
-    path: nginx1
+    path: redis
 
   destination:
     server: 'https://kubernetes.default.svc'
-    namespace: nginx1
+    namespace: redis
   syncPolicy:
     automated:
       prune: false
